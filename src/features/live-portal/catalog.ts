@@ -42,6 +42,17 @@ const choice = (name: string, label: string, options: string[]): FieldSpec => ({
   label,
   options,
 });
+const labeledChoice = (
+  name: string,
+  label: string,
+  options: { value: string; label: string }[],
+): FieldSpec => ({
+  name,
+  label,
+  options: options.map(
+    ({ value, label: optionLabel }) => `${value}|${optionLabel}`,
+  ),
+});
 const table = (
   key: string,
   title: string,
@@ -316,14 +327,14 @@ export const modules: Record<string, ModuleSpec> = {
         fields: [
           field("name", "Name"),
           field("timezone", "IANA time zone"),
-          choice("weekday", "Weekday (0 Sunday to 6 Saturday)", [
-            "0",
-            "1",
-            "2",
-            "3",
-            "4",
-            "5",
-            "6",
+          labeledChoice("weekday", "Weekday", [
+            { value: "0", label: "Sunday" },
+            { value: "1", label: "Monday" },
+            { value: "2", label: "Tuesday" },
+            { value: "3", label: "Wednesday" },
+            { value: "4", label: "Thursday" },
+            { value: "5", label: "Friday" },
+            { value: "6", label: "Saturday" },
           ]),
           field("start", "Start time", "time"),
           field("end", "End time", "time"),

@@ -1282,6 +1282,7 @@ td strong {
   flex-direction: column;
   gap: 8px;
   margin-bottom: 20px;
+  min-width: 0;
 }
 .field > span {
   color: #52657a;
@@ -1302,6 +1303,8 @@ textarea {
   color: #172b42;
   font-size: 0.88rem;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 input[readonly] {
   color: #708296 !important;
@@ -1695,6 +1698,16 @@ progress::-moz-progress-bar {
 .live-actions {
   margin-bottom: 24px;
   align-items: start;
+}
+.live-actions > *,
+.live-form,
+.live-form .auth-fields {
+  min-width: 0;
+}
+.live-form select {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .live-actions > #action-attendance-correction:only-child {
   grid-column: 1 / -1;
@@ -2490,6 +2503,12 @@ progress::-moz-progress-bar {
     margin-left: 57px;
     text-align: left;
   }
+  .featured-form .auth-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .featured-form .auth-fields > button {
+    width: 100%;
+  }
 }
 @media (max-width: 480px) {
   .module-catalog-grid,
@@ -2808,6 +2827,27 @@ progress::-moz-progress-bar {
   }
   .attendance-activity .panel-heading {
     flex-wrap: wrap;
+  }
+  .live-form {
+    padding: 16px;
+  }
+  .live-form .auth-fields {
+    gap: 14px;
+  }
+  .live-form input:not([type="checkbox"]):not([type="file"]),
+  .live-form select,
+  .live-form textarea {
+    min-height: 48px;
+    font-size: 1rem;
+  }
+  .live-form textarea {
+    min-height: 96px;
+  }
+  .live-form input[type="datetime-local"],
+  .live-form input[type="date"],
+  .live-form input[type="time"] {
+    display: block;
+    width: 100%;
   }
 }
 .record-page-links {

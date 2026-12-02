@@ -125,11 +125,16 @@ export function ActionForm({
                   <option value="">
                     {field.optional ? "None" : "Choose…"}
                   </option>
-                  {field.options?.map((o) => (
-                    <option key={o} value={o}>
-                      {o.replaceAll("_", " ")}
-                    </option>
-                  ))}
+                  {field.options?.map((o) => {
+                    const [value, label] = o.includes("|")
+                      ? o.split("|", 2)
+                      : [o, o.replaceAll("_", " ")];
+                    return (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    );
+                  })}
                   {field.source &&
                     options[field.source]?.map((o) => (
                       <option key={o.id} value={o.id}>
