@@ -1,0 +1,26 @@
+/* Keep the sign-in action primary and group its supporting links below it. */
+.signin-support-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 22px;
+  margin-top: 12px;
+}
+
+.signin-support-links .text-button {
+  justify-content: center;
+}
+
+.signin-access-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border-top: 1px solid #e5ebf2;
+  padding-top: 20px;
+}
+
+.signin-access-note svg {
+  flex: 0 0 auto;
+  color: #0369a1;
+  margin-top: 2px;
+}

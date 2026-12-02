@@ -1,0 +1,61 @@
+{
+  "name": "home-offer-365-hr-portal",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "playwright test",
+    "test:db": "node --test tests/database-security.test.mjs",
+    "test:records": "node --test tests/record-browsing.test.mjs",
+    "test:auth-boundary": "node --test tests/supabase-request-boundary.test.mjs",
+    "test:hr-home": "node --test tests/hr-home.test.mjs",
+    "test:attendance": "node --test tests/attendance-overview.test.mjs",
+    "test:modules": "node --test tests/module-experience.test.mjs",
+    "test:settings": "node --test tests/settings-preferences.test.mjs",
+    "test:navigation": "node --test tests/workspace-loading.test.mjs",
+    "test:navigation:browser": "node tests/navigation-browser.mjs",
+    "test:role-workflows": "node --test tests/role-home-editor.test.mjs",
+    "test:photos": "node --test tests/profile-photos.test.mjs",
+    "test:access-resilience": "node --test tests/employee-access-resilience.test.mjs",
+    "test:notifications": "node --test tests/notifications.test.mjs",
+    "format": "prettier --write src tests playwright.config.ts next.config.ts",
+    "format:check": "prettier --check src tests playwright.config.ts next.config.ts",
+    "test:security": "node --test tests/password-security.test.mjs",
+    "test:employee-creation": "node --test tests/employee-creation-photo.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.119.2",
+    "cn": "^0.5.2",
+    "file-type": "^22.3.0",
+    "lucide-react": "^1.84.0",
+    "next": "16.4.6",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@playwright/test": "^1.65.1",
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "prettier": "^3.10.1",
+    "shadcn": "^4.23.1",
+    "supabase": "^3.4.0",
+    "tailwindcss": "4.3.3",
+    "tw-animate-css": "^1.4.0",
+    "typescript": "^5"
+  }
+}

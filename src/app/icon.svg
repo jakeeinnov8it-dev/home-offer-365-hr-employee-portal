@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+  <title>Home Offer 365</title>
+  <circle cx="160" cy="160" r="145" fill="white" stroke="#2DB3FC" stroke-width="16"/>
+  <g fill="#2DB3FC">
+    <path d="M66 151 160 67 254 151 244 163 160 89 76 163Z"/>
+    <path d="M204 101V82Q204 77 209 77H216Q221 77 221 82V116Z"/>
+    <path d="M93 160 160 102 227 160V242Q227 247 222 247H180V202Q180 190 168 190H152Q140 190 140 202V247H98Q93 247 93 242Z"/>
+  </g>
+</svg>
