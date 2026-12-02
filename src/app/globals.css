@@ -1717,6 +1717,20 @@ progress::-moz-progress-bar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.live-form .field {
+  width: 100%;
+  max-width: 100%;
+}
+.live-form .field > input[type="date"],
+.live-form .field > input[type="datetime-local"],
+.live-form .field > input[type="time"] {
+  display: block;
+  width: 100%;
+  inline-size: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
 .live-actions > #action-attendance-correction:only-child {
   grid-column: 1 / -1;
 }
