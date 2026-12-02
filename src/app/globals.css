@@ -1295,6 +1295,7 @@ td strong {
 input:not([type="checkbox"]):not([type="file"]),
 select,
 textarea {
+  box-sizing: border-box;
   border: 1px solid #9aaabd;
   background: #fcfdff;
   border-radius: 9px;
@@ -1305,6 +1306,13 @@ textarea {
   width: 100%;
   min-width: 0;
   max-width: 100%;
+}
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"] {
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 input[readonly] {
   color: #708296 !important;
@@ -2848,6 +2856,10 @@ progress::-moz-progress-bar {
   .live-form input[type="time"] {
     display: block;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-inline: 10px;
   }
 }
 .record-page-links {
