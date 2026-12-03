@@ -439,20 +439,6 @@ export async function mutate(
           target_lesson_id: v.lesson_id,
         });
         break;
-      case "job.create":
-        await insert("internal_job_postings", {
-          organization_id: org,
-          title: v.title,
-          description: v.description,
-          department_id: nullable("department_id"),
-          location_id: nullable("location_id"),
-          employment_type: v.employment_type,
-          status: "published",
-          posted_by: actor,
-          published_at: new Date().toISOString(),
-          closes_at: v.closes_at ? utc("closes_at") : null,
-        });
-        break;
       case "job.status":
         await update("internal_job_postings", { status: v.status });
         break;
@@ -494,16 +480,17 @@ export async function mutate(
         });
         break;
       case "interview.create": {
-        const start = utc("start"),
-          end = utc("end");
-        if (end <= start) throw new Error("Interview end must be after start.");
+        if (
+          new Date(v.interview_date).toISOString().slice(0, 10) !==
+          v.interview_date
+        )
+          throw new Error("Choose a valid interview date.");
         await insert("recruiting_interviews", {
           organization_id: org,
           application_id: v.application_id,
-          starts_at: start,
-          ends_at: end,
+          interview_date: v.interview_date,
           format: v.format,
-          interviewer_id: nullable("interviewer_id"),
+          interviewer_id: v.interviewer_id,
         });
         break;
       }

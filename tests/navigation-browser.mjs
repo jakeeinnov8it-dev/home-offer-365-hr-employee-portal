@@ -123,7 +123,13 @@ try {
         label: node.textContent.trim(),
       })),
     );
-    for (const section of ["people", "search", "internal-jobs"])
+    assert.ok(
+      paths.some(
+        (entry) =>
+          entry.href === "/portal/internal-jobs" && entry.label === "Jobs",
+      ),
+    );
+    for (const section of ["people", "search"])
       assert.equal(
         paths.some((entry) => entry.href === `/portal/${section}`),
         role !== "employee",

@@ -19,6 +19,7 @@ export const referenceTables: Record<string, string> = {
   course_id: "learning_courses",
   lesson_id: "learning_lessons",
   posting_id: "internal_job_postings",
+  public_posting_id: "public_job_postings",
   candidate_id: "recruiting_candidates",
   application_id: "recruiting_applications",
   template_id: "onboarding_templates",
@@ -34,6 +35,8 @@ const sources: Record<string, string> = {
   leave_types: "id,name,is_active",
   benefit_plans: "id,name,is_active",
   managers: "id,first_name,last_name,work_email",
+  public_job_postings: "id,title",
+  recruiting_interviewers: "id,first_name,last_name",
 };
 export async function loadModule(
   spec: ModuleSpec,
@@ -92,6 +95,27 @@ export async function loadModule(
     [...selections]
       .filter(([key]) => choiceSources.has(key))
       .map(async ([key, columns]) => {
+        if (key === "recruiting_interviewers") {
+          const { data, error, count } = await db
+            .rpc(
+              "recruiting_interviewer_choices",
+              { target_org: organizationId },
+              { count: "exact" },
+            )
+            .order("last_name")
+            .order("first_name")
+            .order("id")
+            .limit(1000);
+          return [
+            key,
+            {
+              rows: (data ?? []) as Row[],
+              error: Boolean(error),
+              count,
+              page: 1,
+            },
+          ] as const;
+        }
         let query =
           key === "managers"
             ? managerChoices(db, organizationId)
@@ -198,6 +222,25 @@ export async function loadModule(
     options[key] = rows
       .filter((r) => typeof r.id === "string")
       .map((r) => ({ id: String(r.id), label: label(r) }));
+  }
+  if (optionDatasets.recruiting_applications) {
+    const labels = (key: string) =>
+      new Map(options[key]?.map((entry) => [entry.id, entry.label]));
+    const candidates = labels("recruiting_candidates");
+    const publicJobs = labels("public_job_postings");
+    const previousJobs = labels("internal_job_postings");
+    options.recruiting_applications =
+      optionDatasets.recruiting_applications.rows
+        .filter((row) => typeof row.id === "string")
+        .map((row) => ({
+          id: String(row.id),
+          label: `${candidates.get(String(row.candidate_id)) ?? "Candidate unavailable"} · ${
+            (row.public_posting_id
+              ? publicJobs.get(String(row.public_posting_id))
+              : previousJobs.get(String(row.posting_id))) ??
+            "Position unavailable"
+          }`,
+        }));
   }
   return {
     datasets,

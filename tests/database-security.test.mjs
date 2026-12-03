@@ -137,7 +137,7 @@ async function as(role, callback) {
   });
 }
 before(async () => {
-  await db.exec(`create role anon; create role authenticated;
+  await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     alter default privileges in schema public grant all on tables to authenticated,anon;
     create schema auth; create schema storage;
  create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
@@ -1355,6 +1355,116 @@ test("monthly turnover reports departures over average headcount", async () => {
     ),
   );
   assert.equal(Number(row.missing_start_dates), 0);
+});
+
+test("public job publishing is admin-only and submission creates one private pipeline entry", async () => {
+  const job = "80000000-0000-4000-8000-000000000011";
+  const insert =
+    "insert into public.public_job_postings(id,organization_id,posted_by,title,description,requirements) values($1,$2,$3,'Analyst','Job description','Job requirements')";
+  await assert.rejects(
+    as("hr", (tx) => tx.query(insert, [job, org, ids.hr])),
+    /row-level security/,
+  );
+  await db.transaction(async (tx) => {
+    await tx.query(
+      "insert into public.employee_roles(organization_id,employee_id,role) values($1,$2,'admin')",
+      [org, ids.hr],
+    );
+    await tx.exec("set local role authenticated");
+    await tx.query("select set_config('request.jwt.claim.sub',$1,true)", [
+      ids.hr,
+    ]);
+    await tx.query(insert, [job, org, ids.hr]);
+  });
+
+  const apply =
+    "select public.submit_public_job_application($1,'First','Last','public-applicant@example.test','5551234567','Hello',$2) as accepted";
+  const resume = `resumes/${job}/80000000-0000-4000-8000-000000000012.pdf`;
+  await assert.rejects(
+    as("employee", (tx) => tx.query(apply, [job, resume])),
+    /permission denied/,
+  );
+  await db.transaction(async (tx) => {
+    await tx.exec("set local role service_role");
+    assert.equal((await tx.query(apply, [job, resume])).rows[0].accepted, true);
+    assert.equal(
+      (await tx.query(apply, [job, resume])).rows[0].accepted,
+      false,
+    );
+  });
+  const pipeline =
+    "select stage, applicant_message, resume_key from public.recruiting_applications where public_posting_id=$1";
+  const interviewers =
+    "select id from public.recruiting_interviewer_choices($1) order by id";
+  assert.deepEqual(
+    (await as("recruiter", (tx) => tx.query(interviewers, [org]))).rows,
+    [{ id: ids.hr }, { id: ids.recruiter }],
+  );
+  assert.deepEqual(
+    (await as("employee", (tx) => tx.query(interviewers, [org]))).rows,
+    [],
+  );
+  const interview = `insert into public.recruiting_interviews
+    (organization_id, application_id, interviewer_id, interview_date)
+    select organization_id, id, $2, date '2026-12-15'
+    from public.recruiting_applications where public_posting_id=$1
+    returning interview_date::text, starts_at, ends_at`;
+  await assert.rejects(
+    as("recruiter", (tx) => tx.query(interview, [job, ids.employee])),
+    /active admin or recruiter/,
+  );
+  assert.deepEqual(
+    (await as("recruiter", (tx) => tx.query(interview, [job, ids.recruiter])))
+      .rows,
+    [{ interview_date: "2026-12-15", starts_at: null, ends_at: null }],
+  );
+  assert.deepEqual(
+    (await as("recruiter", (tx) => tx.query(pipeline, [job]))).rows,
+    [{ stage: "applied", applicant_message: "Hello", resume_key: resume }],
+  );
+  assert.deepEqual(
+    (await as("outsider", (tx) => tx.query(pipeline, [job]))).rows,
+    [],
+  );
+  const listed = "select id from public.public_job_postings where id=$1";
+  assert.deepEqual(
+    (await as("employee", (tx) => tx.query(listed, [job]))).rows,
+    [],
+  );
+  const show =
+    "update public.public_job_postings set show_to_employees=true where id=$1";
+  await as("recruiter", async (tx) => {
+    const result = await tx.query(show, [job]);
+    assert.equal(result.affectedRows, 0);
+  });
+  await as("hr", (tx) => tx.query(show, [job]));
+  assert.deepEqual(
+    (await as("employee", (tx) => tx.query(listed, [job]))).rows,
+    [{ id: job }],
+  );
+  assert.deepEqual(
+    (await as("outsider", (tx) => tx.query(listed, [job]))).rows,
+    [],
+  );
+  await as("hr", (tx) =>
+    tx.query(
+      "update public.public_job_postings set closed_at=now() where id=$1",
+      [job],
+    ),
+  );
+  const closed = await db.query(
+    apply.replace("public-applicant@", "second-applicant@"),
+    [job, resume],
+  );
+  assert.equal(closed.rows[0].accepted, false);
+  assert.deepEqual(
+    (await as("employee", (tx) => tx.query(listed, [job]))).rows,
+    [],
+  );
+  await db.query(
+    "delete from public.employee_roles where organization_id=$1 and employee_id=$2 and role='admin'",
+    [org, ids.hr],
+  );
 });
 
 test("internal jobs reject duplicate/closed applications and only recruiting staff review them", async () => {

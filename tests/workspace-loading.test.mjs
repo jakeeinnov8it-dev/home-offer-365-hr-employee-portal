@@ -137,12 +137,12 @@ for (const scenario of [
     try {
       await new Promise((resolve) => setImmediate(resolve));
       assert.deepEqual([...started].sort(), [...scenario.expected].sort());
-      if (scenario.section === "home") {
-        const renderedBeforeHomeData = await Promise.race([
+      if (scenario.section !== "settings") {
+        const renderedBeforeData = await Promise.race([
           rendering.then(() => true),
           new Promise((resolve) => setImmediate(() => resolve(false))),
         ]);
-        assert.equal(renderedBeforeHomeData, true);
+        assert.equal(renderedBeforeData, true);
       }
     } finally {
       release();

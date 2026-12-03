@@ -35,6 +35,8 @@ import { RoleHome } from "./role-home";
 import { EmployeeAvatar } from "./employee-avatar";
 import { SessionRetry } from "@/features/access/session-retry";
 import { AuthSuccessToast } from "@/features/access/auth-success-toast";
+import { PublicJobAdmin } from "./public-job-admin";
+import { EmployeeJobs } from "./employee-jobs";
 
 type ReadyWorkspaceAccess = Extract<
   Awaited<ReturnType<typeof getWorkspaceAccess>>,
@@ -101,6 +103,18 @@ export async function LiveWorkspace({
   const permitted =
     access.status === "ready" &&
     hasAccess(access.roles, modules[section]?.access);
+  if (section === "internal-jobs" && access.status === "ready" && permitted) {
+    return (
+      <>
+        <div className="page-heading">
+          <h1>Jobs</h1>
+        </div>
+        <Suspense fallback={<p role="status">Loading jobs…</p>}>
+          <EmployeeJobs organizationId={access.employee.organization_id} />
+        </Suspense>
+      </>
+    );
+  }
   const rawSpec = modules[section];
   const spec =
     rawSpec && access.status === "ready"
@@ -149,6 +163,8 @@ export async function LiveWorkspace({
           section,
           access.employee.organization_id,
           access.employee.id,
+          undefined,
+          access.organizationTimezone,
         )
       : null;
   const attendancePromise =
@@ -226,14 +242,7 @@ export async function LiveWorkspace({
       </>
     );
   }
-  const [loaded, accountPreferences, highlights, attendance, editor] =
-    await Promise.all([
-      loadedPromise,
-      accountPreferencesPromise,
-      highlightsPromise,
-      attendancePromise,
-      editorPromise,
-    ]);
+  const accountPreferences = await accountPreferencesPromise;
   return (
     <>
       {signInSuccess && access.status === "ready" && (
@@ -274,12 +283,20 @@ export async function LiveWorkspace({
           photoAvailable={access.photoAvailable}
         />
       ) : (
-        loaded &&
+        loadedPromise &&
         spec && (
           <>
-            <div className="page-heading">
+            <div
+              className={
+                section === "recruiting"
+                  ? "page-heading recruiting-heading"
+                  : "page-heading"
+              }
+            >
               <div>
-                <p className="eyebrow">{access.organizationName}</p>
+                {section !== "recruiting" && (
+                  <p className="eyebrow">{access.organizationName}</p>
+                )}
                 <h1>
                   {section === "attendance"
                     ? "Your workday starts here"
@@ -302,295 +319,337 @@ export async function LiveWorkspace({
                 </a>
               )}
             </div>
-            {attendance && (
-              <AttendanceOverview
-                data={attendance}
-                canReview={hasAccess(access.roles, "reviewer")}
-                canSchedule={hasAccess(access.roles, "hr")}
+            <Suspense
+              fallback={<p role="status">Loading attendance overview…</p>}
+            >
+              {attendancePromise?.then(
+                (attendance) =>
+                  attendance && (
+                    <AttendanceOverview
+                      data={attendance}
+                      canReview={hasAccess(access.roles, "reviewer")}
+                      canSchedule={hasAccess(access.roles, "hr")}
+                    />
+                  ),
+              )}
+            </Suspense>
+            <Suspense fallback={<p role="status">Loading module overview…</p>}>
+              {presentation &&
+                highlightsPromise &&
+                Promise.all([loadedPromise, highlightsPromise]).then(
+                  ([loaded, highlights]) =>
+                    highlights && (
+                      <ModuleOverview
+                        section={section}
+                        presentation={presentation}
+                        highlights={highlights}
+                        options={loaded.options}
+                        datasets={loaded.datasets}
+                        actions={visibleForms}
+                      />
+                    ),
+                )}
+            </Suspense>
+            {section === "recruiting" && access.roles.includes("admin") && (
+              <PublicJobAdmin
+                organizationId={access.employee.organization_id}
               />
             )}
-            {presentation && highlights && (
-              <ModuleOverview
-                section={section}
-                presentation={presentation}
-                highlights={highlights}
-                options={loaded.options}
-                datasets={loaded.datasets}
-                actions={visibleForms}
-              />
-            )}
-            {editor && (
-              <EmployeeEditor
-                key={editId}
-                data={editor}
-                actor={access.employee.id}
-              />
-            )}
+            <Suspense fallback={<p role="status">Loading employee editor…</p>}>
+              {editorPromise?.then(
+                (editor) =>
+                  editor && (
+                    <EmployeeEditor
+                      key={editId}
+                      data={editor}
+                      actor={access.employee.id}
+                    />
+                  ),
+              )}
+            </Suspense>
             {section === "invitations" && editValue && !editId && (
               <p role="alert" className="feedback error">
                 Choose an employee using Edit employee in the account list.
               </p>
             )}
-            <Form className="live-filter" action={`/portal/${section}`}>
-              <label className="field">
-                <span>Search records</span>
-                <input
-                  name="q"
-                  defaultValue={query}
-                  maxLength={100}
-                  type="search"
-                  placeholder="Name, title, status, record ID or date"
-                  aria-describedby="record-search-help"
-                />
-              </label>
-              <button className="action secondary" type="submit">
-                Search
-              </button>
-              {query && (
-                <Link href={`/portal/${section}`} className="text-button">
-                  Clear search
-                </Link>
-              )}
-            </Form>
-            <p id="record-search-help" className="helper">
-              {presentation ? (
-                section === "reports" ? (
-                  "Search the report records below. Report tiles show matching record counts within your access."
-                ) : (
-                  "Search the records below. Overview counts stay independent of your search; all results follow your access."
-                )
-              ) : (
+            <Suspense fallback={<p role="status">Loading records…</p>}>
+              {loadedPromise.then((loaded) => (
                 <>
-                  Searches permitted records in the database, including later
-                  pages. Use text, a full record ID, or an exact date
-                  (YYYY-MM-DD). Employee names can be searched in People;
-                  related records support their own displayed text, dates and
-                  IDs.
-                </>
-              )}
-            </p>
-            {loaded.optionsError && (
-              <p role="alert" className="feedback error">
-                Some form choices or record labels could not load. Refresh
-                before making changes.
-              </p>
-            )}
-            {loaded.optionsLimited && (
-              <p className="helper">
-                Action lists load the first 1,000 records plus records on the
-                current page. Search or browse this module to locate older
-                records before selecting them.
-              </p>
-            )}
-            {section === "invitations" && (
-              <p className="helper">
-                Employee access is included with every account. You can add
-                Manager, HR and Recruiter roles. Invitations remain pending
-                until the employee chooses their password. Accepted offers are
-                handed to HR here for employee creation.
-              </p>
-            )}
-            {section === "time-off" && (
-              <p className="helper">
-                Current calculation uses Monday–Friday working days. HR must
-                configure leave types and grant balances before employees can
-                request leave.
-              </p>
-            )}
-            {visibleForms.length > 0 && (
-              <ModuleActions
-                enabled={Boolean(presentation)}
-                count={visibleForms.length}
-              >
-                <div className="two-grid live-actions">
-                  {visibleForms.map((f) => (
-                    <ActionForm
-                      key={f.action}
-                      spec={f}
-                      initiallyOpen={
-                        (section === "attendance" &&
-                          f.action === "attendance.correction") ||
-                        f.action === presentation?.primary
-                      }
-                      featured={Boolean(
-                        presentation && f.action === presentation.primary,
-                      )}
-                      defaults={
-                        f.action === "profile.save"
-                          ? {
-                              preferred_name:
-                                access.employee.preferred_name || "",
-                              phone: access.employee.phone || "",
-                            }
-                          : undefined
-                      }
-                      options={optionsForAction(
-                        loaded.optionDatasets,
-                        loaded.options,
-                        f.action,
-                        access.employee.id,
-                        access.roles,
-                      )}
-                    />
-                  ))}
-                </div>
-              </ModuleActions>
-            )}
-            {orderedTables(spec.tables, presentation?.primaryTable).map((t) => {
-              const dataset = loaded.datasets[t.key];
-              const columns = t.columns
-                .split(",")
-                .filter((c) => c !== "id" && c !== "profile_photo_key");
-              const rows = dataset.rows;
-              return (
-                <RecordPanel
-                  key={t.key}
-                  id={`records-${t.key}`}
-                  title={t.title}
-                  collapsible={
-                    section === "attendance" ||
-                    Boolean(presentation && t.key !== presentation.primaryTable)
-                  }
-                  initiallyOpen={
-                    t.key === "employee_timesheets" ||
-                    t.key === presentation?.primaryTable ||
-                    Boolean(query) ||
-                    recordPage(searchParams[`page_${t.key}`]) > 1
-                  }
-                >
-                  {dataset.error ? (
-                    <p className="feedback error" role="alert">
-                      Unable to load these records. Check your connection and
-                      confirm the latest migration is applied.
-                    </p>
-                  ) : rows.length === 0 ? (
-                    <p className="empty-state">
-                      {dataset.searchUnsupported
-                        ? "Search this table using a full record ID or an exact displayed date. Clear search to browse all records."
-                        : query
-                          ? "No matching records found. Try another search or clear the search."
-                          : "No records found."}
-                    </p>
-                  ) : collectionLayout(section, t.key) ? (
-                    <div
-                      className={
-                        rows.length > 5 ? "record-list-scroll" : undefined
-                      }
-                      role={rows.length > 5 ? "region" : undefined}
-                      aria-label={
-                        rows.length > 5
-                          ? `${t.title} records, scroll for more`
-                          : undefined
-                      }
-                      tabIndex={rows.length > 5 ? 0 : undefined}
-                    >
-                      <RecordCollection
-                        section={section}
-                        rows={rows}
-                        options={loaded.options}
-                        actor={access.employee.id}
-                        roles={access.roles}
-                        actions={visibleForms.map((form) => form.action)}
-                        timezone={access.organizationTimezone}
-                        now={new Date().toISOString()}
+                  <Form className="live-filter" action={`/portal/${section}`}>
+                    <label className="field">
+                      <span>Search records</span>
+                      <input
+                        name="q"
+                        defaultValue={query}
+                        maxLength={100}
+                        type="search"
+                        placeholder="Name, title, status, record ID or date"
+                        aria-describedby="record-search-help"
                       />
-                    </div>
-                  ) : (
-                    <div
-                      className={`table-scroll ${rows.length > 5 ? "record-list-scroll" : ""}`}
-                      role="region"
-                      aria-label={`${t.title} table, scroll for more`}
-                      tabIndex={0}
-                    >
-                      <table>
-                        <thead>
-                          <tr>
-                            {t.key === "employees" && <th>Photo</th>}
-                            {columns.map((c) => (
-                              <th key={c}>{columnLabel(c)}</th>
-                            ))}
-                            {t.key === "employee_documents" && (
-                              <th>Download</th>
-                            )}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {rows.map((row, i) => (
-                            <tr key={String(row.id || i)}>
-                              {t.key === "employees" && (
-                                <td>
-                                  <EmployeeAvatar
-                                    name={`${row.first_name || ""} ${row.last_name || ""}`}
-                                    id={String(row.id)}
-                                    photoKey={
-                                      typeof row.profile_photo_key === "string"
-                                        ? row.profile_photo_key
-                                        : null
-                                    }
-                                  />
-                                </td>
-                              )}
-                              {columns.map((c) => (
-                                <td key={c}>
-                                  {c === "media_url" &&
-                                  typeof row[c] === "string" &&
-                                  row[c].startsWith("https://") ? (
-                                    <a
-                                      href={String(row[c])}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                    >
-                                      Watch training
-                                    </a>
-                                  ) : (
-                                    <RecordValue
-                                      column={c}
-                                      value={row[c]}
-                                      text={display(c, row[c], loaded.options)}
-                                      timezone={access.organizationTimezone}
-                                    />
-                                  )}
-                                </td>
-                              ))}
-                              {t.key === "employee_documents" && (
-                                <td>
-                                  <a
-                                    href={`/portal/documents/${row.id}/download?preview=1`}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                  >
-                                    Preview
-                                  </a>
-                                  {" · "}
-                                  <a
-                                    href={`/portal/documents/${row.id}/download`}
-                                  >
-                                    Download file
-                                  </a>
-                                </td>
-                              )}
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
-                  {rows.length > 5 && !dataset.error && (
-                    <p className="record-scroll-hint">
-                      Scroll within the records to see more. Use the page
-                      controls below for additional records.
+                    </label>
+                    <button className="action secondary" type="submit">
+                      Search
+                    </button>
+                    {query && (
+                      <Link href={`/portal/${section}`} className="text-button">
+                        Clear search
+                      </Link>
+                    )}
+                  </Form>
+                  <p id="record-search-help" className="helper">
+                    {presentation ? (
+                      section === "reports" ? (
+                        "Search the report records below. Report tiles show matching record counts within your access."
+                      ) : (
+                        "Search the records below. Overview counts stay independent of your search; all results follow your access."
+                      )
+                    ) : (
+                      <>
+                        Searches permitted records in the database, including
+                        later pages. Use text, a full record ID, or an exact
+                        date (YYYY-MM-DD). Employee names can be searched in
+                        People; related records support their own displayed
+                        text, dates and IDs.
+                      </>
+                    )}
+                  </p>
+                  {loaded.optionsError && (
+                    <p role="alert" className="feedback error">
+                      Some form choices or record labels could not load. Refresh
+                      before making changes.
                     </p>
                   )}
-                  <RecordPagination
-                    section={section}
-                    tableKey={t.key}
-                    title={t.title}
-                    dataset={dataset}
-                    params={searchParams}
-                  />
-                </RecordPanel>
-              );
-            })}
+                  {loaded.optionsLimited && (
+                    <p className="helper">
+                      Action lists load the first 1,000 records plus records on
+                      the current page. Search or browse this module to locate
+                      older records before selecting them.
+                    </p>
+                  )}
+                  {section === "invitations" && (
+                    <p className="helper">
+                      Employee access is included with every account. You can
+                      add Manager, HR and Recruiter roles. Invitations remain
+                      pending until the employee chooses their password.
+                      Accepted offers are handed to HR here for employee
+                      creation.
+                    </p>
+                  )}
+                  {section === "time-off" && (
+                    <p className="helper">
+                      Current calculation uses Monday–Friday working days. HR
+                      must configure leave types and grant balances before
+                      employees can request leave.
+                    </p>
+                  )}
+                  {orderedTables(spec.tables, presentation?.primaryTable).map(
+                    (t) => {
+                      const dataset = loaded.datasets[t.key];
+                      const columns = t.columns
+                        .split(",")
+                        .filter((c) => c !== "id" && c !== "profile_photo_key");
+                      const rows = dataset.rows;
+                      return (
+                        <RecordPanel
+                          key={t.key}
+                          id={`records-${t.key}`}
+                          title={t.title}
+                          collapsible={
+                            section === "attendance" ||
+                            Boolean(
+                              presentation &&
+                              t.key !== presentation.primaryTable,
+                            )
+                          }
+                          initiallyOpen={
+                            t.key === "employee_timesheets" ||
+                            t.key === presentation?.primaryTable ||
+                            Boolean(query) ||
+                            recordPage(searchParams[`page_${t.key}`]) > 1
+                          }
+                        >
+                          {dataset.error ? (
+                            <p className="feedback error" role="alert">
+                              Unable to load these records. Check your
+                              connection and confirm the latest migration is
+                              applied.
+                            </p>
+                          ) : rows.length === 0 ? (
+                            <p className="empty-state">
+                              {dataset.searchUnsupported
+                                ? "Search this table using a full record ID or an exact displayed date. Clear search to browse all records."
+                                : query
+                                  ? "No matching records found. Try another search or clear the search."
+                                  : "No records found."}
+                            </p>
+                          ) : collectionLayout(section, t.key) ? (
+                            <div
+                              className={
+                                rows.length > 5
+                                  ? "record-list-scroll"
+                                  : undefined
+                              }
+                              role={rows.length > 5 ? "region" : undefined}
+                              aria-label={
+                                rows.length > 5
+                                  ? `${t.title} records, scroll for more`
+                                  : undefined
+                              }
+                              tabIndex={rows.length > 5 ? 0 : undefined}
+                            >
+                              <RecordCollection
+                                section={section}
+                                rows={rows}
+                                options={loaded.options}
+                                actor={access.employee.id}
+                                roles={access.roles}
+                                actions={visibleForms.map(
+                                  (form) => form.action,
+                                )}
+                                timezone={access.organizationTimezone}
+                                now={new Date().toISOString()}
+                              />
+                            </div>
+                          ) : (
+                            <div
+                              className={`table-scroll ${rows.length > 5 ? "record-list-scroll" : ""}`}
+                              role="region"
+                              aria-label={`${t.title} table, scroll for more`}
+                              tabIndex={0}
+                            >
+                              <table>
+                                <thead>
+                                  <tr>
+                                    {t.key === "employees" && <th>Photo</th>}
+                                    {columns.map((c) => (
+                                      <th key={c}>{columnLabel(c)}</th>
+                                    ))}
+                                    {t.key === "employee_documents" && (
+                                      <th>Download</th>
+                                    )}
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {rows.map((row, i) => (
+                                    <tr key={String(row.id || i)}>
+                                      {t.key === "employees" && (
+                                        <td>
+                                          <EmployeeAvatar
+                                            name={`${row.first_name || ""} ${row.last_name || ""}`}
+                                            id={String(row.id)}
+                                            photoKey={
+                                              typeof row.profile_photo_key ===
+                                              "string"
+                                                ? row.profile_photo_key
+                                                : null
+                                            }
+                                          />
+                                        </td>
+                                      )}
+                                      {columns.map((c) => (
+                                        <td key={c}>
+                                          {c === "media_url" &&
+                                          typeof row[c] === "string" &&
+                                          row[c].startsWith("https://") ? (
+                                            <a
+                                              href={String(row[c])}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                            >
+                                              Watch training
+                                            </a>
+                                          ) : (
+                                            <RecordValue
+                                              column={c}
+                                              value={row[c]}
+                                              text={display(
+                                                c,
+                                                row[c],
+                                                loaded.options,
+                                              )}
+                                              timezone={
+                                                access.organizationTimezone
+                                              }
+                                            />
+                                          )}
+                                        </td>
+                                      ))}
+                                      {t.key === "employee_documents" && (
+                                        <td>
+                                          <a
+                                            href={`/portal/documents/${row.id}/download?preview=1`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                          >
+                                            Preview
+                                          </a>
+                                          {" · "}
+                                          <a
+                                            href={`/portal/documents/${row.id}/download`}
+                                          >
+                                            Download file
+                                          </a>
+                                        </td>
+                                      )}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                          {rows.length > 5 && !dataset.error && (
+                            <p className="record-scroll-hint">
+                              Scroll within the records to see more. Use the
+                              page controls below for additional records.
+                            </p>
+                          )}
+                          <RecordPagination
+                            section={section}
+                            tableKey={t.key}
+                            title={t.title}
+                            dataset={dataset}
+                            params={searchParams}
+                          />
+                        </RecordPanel>
+                      );
+                    },
+                  )}
+                  {visibleForms.length > 0 && (
+                    <ModuleActions
+                      key={section}
+                      enabled={Boolean(presentation)}
+                      actions={visibleForms.map((form) => ({
+                        action: form.action,
+                        title: form.title,
+                        content: (
+                          <ActionForm
+                            key={form.action}
+                            spec={form}
+                            embedded={Boolean(presentation)}
+                            defaults={
+                              form.action === "profile.save"
+                                ? {
+                                    preferred_name:
+                                      access.employee.preferred_name || "",
+                                    phone: access.employee.phone || "",
+                                  }
+                                : undefined
+                            }
+                            options={optionsForAction(
+                              loaded.optionDatasets,
+                              loaded.options,
+                              form.action,
+                              access.employee.id,
+                              access.roles,
+                            )}
+                          />
+                        ),
+                      }))}
+                    />
+                  )}
+                </>
+              ))}
+            </Suspense>
           </>
         )
       )}

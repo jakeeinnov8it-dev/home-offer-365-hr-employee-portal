@@ -116,8 +116,8 @@ test("manager and recruiter capabilities combine with explicit tenant/direct-rep
   }
   const interviews = requests.find((r) => r.table === "recruiting_interviews");
   assert.equal(
-    interviews.url.searchParams.get("starts_at"),
-    "gte.2026-12-01T15:00:00.000Z",
+    interviews.url.searchParams.get("interview_date"),
+    "gte.2026-12-01",
   );
   assert.ok(interviews.url.search.includes("lt.2026-12-15"));
 });

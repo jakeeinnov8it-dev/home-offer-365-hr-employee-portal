@@ -76,9 +76,8 @@ export const modulePresentations: Record<string, ModulePresentation> = {
     hint: "Check for an existing account before inviting. Employee access is included; assign additional roles only when needed. Review all roles when editing an account.",
   },
   recruiting: {
-    title: "Find your next great teammate",
-    description:
-      "Keep candidates, interviews, and hiring decisions moving forward.",
+    title: "Recruiting",
+    description: "Manage job postings and track candidates through hiring.",
     primary: "candidate.create",
     primaryLabel: "Add candidate",
     primaryTable: "recruiting_applications",

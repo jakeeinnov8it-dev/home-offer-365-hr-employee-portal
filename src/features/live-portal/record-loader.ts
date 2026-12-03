@@ -41,6 +41,7 @@ export async function loadRecordPage(
       "occurred_at",
       "created_at",
       "applied_at",
+      "interview_date",
       "reviewed_at",
       "work_date",
       "month",

@@ -7,7 +7,9 @@ const { modulePresentations, orderedTables, actionAnchor } = sourceModule(
   "module-presentation",
 );
 const { modules, hasAccess } = sourceModule("catalog");
-const { loadModuleHighlights } = sourceModule("module-highlights");
+const { loadModuleHighlights } = sourceModule("module-highlights", {
+  "./hr-home-data": sourceModule("hr-home-data"),
+});
 const org = "10000000-0000-4000-8000-000000000001";
 const actor = "20000000-0000-4000-8000-000000000001";
 const now = new Date("2026-12-01T15:00:00Z");
@@ -232,7 +234,10 @@ test("expired jobs are excluded and recruiting summaries use real stage/status f
   const interviews = recruiting.requests.find(
     (entry) => entry.table === "recruiting_interviews",
   ).url.searchParams;
-  assert.equal(interviews.get("starts_at"), `gte.${now.toISOString()}`);
+  assert.equal(
+    interviews.get("interview_date"),
+    `gte.${now.toISOString().slice(0, 10)}`,
+  );
 });
 
 test("failed document counts remain unavailable and report tiles rely on existing paginated datasets", async () => {

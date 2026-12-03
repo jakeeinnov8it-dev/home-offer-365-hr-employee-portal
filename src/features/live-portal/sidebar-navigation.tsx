@@ -38,7 +38,7 @@ const groups: { label: string; items: NavigationItem[] }[] = [
       { key: "onboarding", label: "Onboarding", icon: ClipboardCheck },
       { key: "documents", label: "Documents", icon: FolderOpen },
       { key: "academy", label: "Academy", icon: BookOpen },
-      { key: "internal-jobs", label: "Internal jobs", icon: BriefcaseBusiness },
+      { key: "internal-jobs", label: "Jobs", icon: BriefcaseBusiness },
     ],
   },
   {
@@ -73,10 +73,7 @@ export function SidebarNavigation({
             key === "home" ||
             (roles !== null &&
               modules[key] &&
-              !(
-                employeeOnly &&
-                ["people", "search", "internal-jobs"].includes(key)
-              ) &&
+              !(employeeOnly && ["people", "search"].includes(key)) &&
               hasAccess(roles, modules[key].access)),
         );
         if (!items.length) return null;

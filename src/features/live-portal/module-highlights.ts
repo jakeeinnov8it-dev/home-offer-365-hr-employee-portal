@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { companyCalendar } from "./hr-home-data";
 
 export type Highlight = { label: string; value: number | null; detail: string };
 export type ModuleHighlights = {
@@ -13,6 +14,7 @@ export async function loadModuleHighlights(
   org: string,
   employee: string,
   now = new Date(),
+  timezone = "UTC",
 ): Promise<ModuleHighlights> {
   const count = (table: string, personal = false) => {
     const query = db
@@ -152,7 +154,7 @@ export async function loadModuleHighlights(
         ]),
         count("recruiting_interviews")
           .eq("status", "scheduled")
-          .gte("starts_at", now.toISOString()),
+          .gte("interview_date", companyCalendar(now, timezone).today),
         count("recruiting_offers").eq("status", "sent"),
       ]);
       add(
@@ -160,7 +162,7 @@ export async function loadModuleHighlights(
         pipeline,
         "Applications in the hiring pipeline",
       );
-      add("Upcoming interviews", interviews, "Scheduled from now onward");
+      add("Upcoming interviews", interviews, "Scheduled for today or later");
       add("Offers awaiting response", offers, "Offer records marked sent");
       break;
     }

@@ -40,6 +40,8 @@ export function EmployeeAvatar({
           alt=""
           width={size}
           height={size}
+          loading="lazy"
+          decoding="async"
           onError={() => setFailed(src)}
         />
       ) : initials ? (

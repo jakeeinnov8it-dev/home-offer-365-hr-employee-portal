@@ -73,7 +73,22 @@ export function ActionShortcut({
             field.value = value;
           else if (field instanceof HTMLTextAreaElement) field.value = value;
         }
-        reveal(target);
+        if (target.closest(".module-action-tabs")) {
+          target.dispatchEvent(
+            new CustomEvent("portal:open-action", {
+              bubbles: true,
+              detail: action,
+            }),
+          );
+          requestAnimationFrame(() => {
+            document
+              .getElementById(`${id}-tab`)
+              ?.focus({ preventScroll: true });
+            reveal(target);
+          });
+        } else {
+          reveal(target);
+        }
       }}
     >
       {children}

@@ -32,7 +32,7 @@ export function ModuleOverview({
   return (
     <div className={`module-overview module-${section}`}>
       <div className="module-command-row">
-        {primary && (
+        {primary && section !== "recruiting" && (
           <ActionShortcut action={primary.action}>
             <ArrowRight size={17} aria-hidden="true" />
             {presentation.primaryLabel}
@@ -46,11 +46,6 @@ export function ModuleOverview({
         {section === "onboarding" && (
           <Link href="/portal/academy" className="action secondary">
             <BookOpen size={17} aria-hidden="true" /> Open Academy
-          </Link>
-        )}
-        {section === "recruiting" && (
-          <Link href="/portal/internal-jobs" className="action secondary">
-            Manage job postings
           </Link>
         )}
         <RecordJump

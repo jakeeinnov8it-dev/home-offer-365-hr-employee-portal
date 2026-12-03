@@ -583,7 +583,7 @@ export const modules: Record<string, ModuleSpec> = {
     ],
   },
   "internal-jobs": {
-    title: "Internal opportunities",
+    title: "Jobs",
     tables: [
       table(
         "internal_job_postings",
@@ -603,25 +603,6 @@ export const modules: Record<string, ModuleSpec> = {
         fields: [
           select("posting_id", "Job", "internal_job_postings"),
           field("statement", "Application statement", "textarea"),
-        ],
-      },
-      {
-        action: "job.create",
-        title: "Publish a job",
-        access: "recruiter",
-        fields: [
-          field("title", "Title"),
-          field("description", "Description", "textarea"),
-          select("department_id", "Department", "departments", true),
-          select("location_id", "Location", "work_locations", true),
-          choice("employment_type", "Employment type", [
-            "full_time",
-            "part_time",
-            "contractor",
-            "temporary",
-            "intern",
-          ]),
-          field("closes_at", "Closing date (UTC)", "datetime-local", true),
         ],
       },
       {
@@ -661,7 +642,7 @@ export const modules: Record<string, ModuleSpec> = {
       table(
         "recruiting_applications",
         "Pipeline",
-        "id,candidate_id,posting_id,stage,applied_at",
+        "id,candidate_id,posting_id,public_posting_id,stage,applied_at,applicant_message,resume_key",
       ),
       table(
         "recruiting_stage_events",
@@ -671,7 +652,7 @@ export const modules: Record<string, ModuleSpec> = {
       table(
         "recruiting_interviews",
         "Interviews",
-        "id,application_id,starts_at,ends_at,format,interviewer_id,status",
+        "id,application_id,interview_date,format,interviewer_id,status",
       ),
       table(
         "recruiting_offers",
@@ -725,10 +706,9 @@ export const modules: Record<string, ModuleSpec> = {
         access: "recruiter",
         fields: [
           select("application_id", "Application", "recruiting_applications"),
-          field("start", "Start (UTC)", "datetime-local"),
-          field("end", "End (UTC)", "datetime-local"),
+          field("interview_date", "Interview date", "date"),
           field("format", "Format / meeting location"),
-          select("interviewer_id", "Interviewer", "employees", true),
+          select("interviewer_id", "Interviewer", "recruiting_interviewers"),
         ],
       },
       {

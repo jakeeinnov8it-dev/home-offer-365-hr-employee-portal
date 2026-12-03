@@ -8,6 +8,7 @@ import {
   BriefcaseBusiness,
   CheckCheck,
   ClipboardCheck,
+  Download,
   FileText,
   Gift,
   Play,
@@ -84,7 +85,7 @@ export function RecordCollection({
         ].map((stage) => {
           const cards = rows.filter((row) => row.stage === stage);
           return (
-            <section className="pipeline-lane" key={stage}>
+            <section className="pipeline-lane" data-stage={stage} key={stage}>
               <div className="pipeline-lane-heading">
                 <h3>{readable(stage)}</h3>
                 <span>{cards.length}</span>
@@ -95,28 +96,57 @@ export function RecordCollection({
                     key={String(row.id || index)}
                     className="pipeline-card"
                   >
-                    <span className="collection-avatar">
-                      <UserRound size={20} aria-hidden="true" />
-                    </span>
-                    <h4>{label("recruiting_candidates", row.candidate_id)}</h4>
-                    <p>{label("internal_job_postings", row.posting_id)}</p>
+                    <header className="pipeline-card-header">
+                      <span className="collection-avatar">
+                        <UserRound size={16} aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h4>
+                          {label("recruiting_candidates", row.candidate_id)}
+                        </h4>
+                        <p>
+                          {row.public_posting_id
+                            ? label(
+                                "public_job_postings",
+                                row.public_posting_id,
+                              )
+                            : label("internal_job_postings", row.posting_id)}
+                        </p>
+                      </div>
+                    </header>
                     <small>Applied {date(row.applied_at)}</small>
-                    {can("candidate.stage") && (
-                      <ActionShortcut
-                        action="candidate.stage"
-                        defaults={{
-                          target: String(row.id),
-                          stage: String(row.stage),
-                        }}
-                        className="action secondary"
-                      >
-                        Review stage
-                      </ActionShortcut>
+                    {row.applicant_message && (
+                      <p>{String(row.applicant_message)}</p>
+                    )}
+                    {(row.resume_key || can("candidate.stage")) && (
+                      <footer className="pipeline-card-actions">
+                        {row.resume_key && (
+                          <a
+                            className="action secondary"
+                            href={`/portal/recruiting/resumes/${row.id}`}
+                          >
+                            <Download size={15} aria-hidden="true" /> Download
+                            résumé
+                          </a>
+                        )}
+                        {can("candidate.stage") && (
+                          <ActionShortcut
+                            action="candidate.stage"
+                            defaults={{
+                              target: String(row.id),
+                              stage: String(row.stage),
+                            }}
+                            className="action"
+                          >
+                            Review stage
+                          </ActionShortcut>
+                        )}
+                      </footer>
                     )}
                   </article>
                 ))
               ) : (
-                <p className="pipeline-empty">No applications on this page</p>
+                <p className="pipeline-empty">No applications</p>
               )}
             </section>
           );

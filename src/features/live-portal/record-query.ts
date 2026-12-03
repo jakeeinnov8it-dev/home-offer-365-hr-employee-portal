@@ -61,6 +61,7 @@ const dateColumns = new Set([
   "effective_to",
   "due_on",
   "proposed_start_date",
+  "interview_date",
   "month",
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

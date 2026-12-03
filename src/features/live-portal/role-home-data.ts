@@ -132,11 +132,8 @@ export async function loadRoleHome(
               "/portal/recruiting#records-recruiting_interviews",
               count("recruiting_interviews")
                 .eq("status", "scheduled")
-                .gte("starts_at", now.toISOString())
-                .lt(
-                  "starts_at",
-                  new Date(now.getTime() + 14 * 86400000).toISOString(),
-                ),
+                .gte("interview_date", calendar.today)
+                .lt("interview_date", calendar.through),
             ),
             metric(
               "Offers awaiting response",
