@@ -64,7 +64,7 @@ export async function loadRoleHome(
             .eq("status", "pending"),
         ),
         metric(
-          "My onboarding tasks",
+          "My tasks",
           "/portal/onboarding",
           count("employee_onboarding_tasks")
             .eq("employee_id", actor)
@@ -99,7 +99,7 @@ export async function loadRoleHome(
               teamCount("attendance_correction_requests"),
             ),
             metric(
-              "Team onboarding tasks",
+              "Team tasks",
               "/portal/onboarding",
               teamCount("employee_onboarding_tasks").eq(
                 "owner_role",

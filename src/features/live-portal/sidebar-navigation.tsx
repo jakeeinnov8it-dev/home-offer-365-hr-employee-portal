@@ -35,7 +35,7 @@ const groups: { label: string; items: NavigationItem[] }[] = [
   {
     label: "Grow & connect",
     items: [
-      { key: "onboarding", label: "Onboarding", icon: ClipboardCheck },
+      { key: "onboarding", label: "Tasks", icon: ClipboardCheck },
       { key: "documents", label: "Documents", icon: FolderOpen },
       { key: "academy", label: "Academy", icon: BookOpen },
       { key: "internal-jobs", label: "Jobs", icon: BriefcaseBusiness },

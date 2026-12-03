@@ -210,7 +210,7 @@ try {
       name: "Workspace navigation",
       exact: true,
     });
-    await drawer.getByRole("link", { name: "Onboarding", exact: true }).click();
+    await drawer.getByRole("link", { name: "Tasks", exact: true }).click();
     await page.waitForURL(`${origin}/portal/onboarding`);
     await drawer.waitFor({ state: "hidden" });
     await page

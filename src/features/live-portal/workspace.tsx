@@ -37,6 +37,8 @@ import { SessionRetry } from "@/features/access/session-retry";
 import { AuthSuccessToast } from "@/features/access/auth-success-toast";
 import { PublicJobAdmin } from "./public-job-admin";
 import { EmployeeJobs } from "./employee-jobs";
+import { LessonList } from "./lesson-list";
+import { BenefitApproval } from "./benefit-approval";
 
 type ReadyWorkspaceAccess = Extract<
   Awaited<ReturnType<typeof getWorkspaceAccess>>,
@@ -453,7 +455,12 @@ export async function LiveWorkspace({
                         <RecordPanel
                           key={t.key}
                           id={`records-${t.key}`}
-                          title={t.title}
+                          title={
+                            t.key === "employee_onboarding_tasks" &&
+                            !hasAccess(access.roles, "reviewer")
+                              ? "My tasks"
+                              : t.title
+                          }
                           collapsible={
                             section === "attendance" ||
                             Boolean(
@@ -482,6 +489,28 @@ export async function LiveWorkspace({
                                   ? "No matching records found. Try another search or clear the search."
                                   : "No records found."}
                             </p>
+                          ) : section === "academy" &&
+                            t.key === "learning_lessons" ? (
+                            <LessonList
+                              lessons={rows.map((row) => ({
+                                id: String(row.id),
+                                title: String(row.title ?? "Lesson"),
+                                course:
+                                  loaded.options.learning_courses?.find(
+                                    (course) => course.id === row.course_id,
+                                  )?.label ?? "",
+                                content: String(row.content_markdown ?? ""),
+                                media:
+                                  typeof row.media_url === "string" &&
+                                  row.media_url.startsWith("https://")
+                                    ? row.media_url
+                                    : null,
+                                minutes:
+                                  typeof row.estimated_minutes === "number"
+                                    ? row.estimated_minutes
+                                    : null,
+                              }))}
+                            />
                           ) : collectionLayout(section, t.key) ? (
                             <div
                               className={
@@ -548,9 +577,25 @@ export async function LiveWorkspace({
                                       )}
                                       {columns.map((c) => (
                                         <td key={c}>
-                                          {c === "media_url" &&
-                                          typeof row[c] === "string" &&
-                                          row[c].startsWith("https://") ? (
+                                          {t.key ===
+                                            "benefit_change_requests" &&
+                                          c === "status" &&
+                                          row.status === "pending" &&
+                                          typeof row.id === "string" &&
+                                          row.employee_id !==
+                                            access.employee.id &&
+                                          hasAccess(access.roles, "hr") ? (
+                                            <BenefitApproval
+                                              requestId={row.id}
+                                              employee={display(
+                                                "employee_id",
+                                                row.employee_id,
+                                                loaded.options,
+                                              )}
+                                            />
+                                          ) : c === "media_url" &&
+                                            typeof row[c] === "string" &&
+                                            row[c].startsWith("https://") ? (
                                             <a
                                               href={String(row[c])}
                                               target="_blank"

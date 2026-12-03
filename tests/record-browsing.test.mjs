@@ -279,6 +279,61 @@ function moduleLoader(client) {
   }).loadModule;
 }
 
+test("benefit review labels requests and includes only eligible pending requests", () => {
+  const { optionsForAction } = sourceModule("data", {
+    "server-only": {},
+    "@/lib/supabase/server": {},
+    "./record-loader": { loadRecordPage },
+    "./record-query": query,
+    "./manager-choices": {},
+  });
+  const rows = [
+    {
+      id: "one",
+      employee_id: "employee-1",
+      benefit_plan_id: "health",
+      status: "pending",
+    },
+    {
+      id: "two",
+      employee_id: "employee-2",
+      benefit_plan_id: "health",
+      status: "pending",
+    },
+    {
+      id: "self",
+      employee_id: "admin",
+      benefit_plan_id: "health",
+      status: "pending",
+    },
+    {
+      id: "reviewed",
+      employee_id: "employee-1",
+      benefit_plan_id: "health",
+      status: "approved",
+    },
+  ];
+  const base = {
+    employees: [
+      { id: "employee-1", label: "First Employee" },
+      { id: "employee-2", label: "Second Employee" },
+    ],
+    benefit_plans: [{ id: "health", label: "Health Plan" }],
+  };
+  assert.deepEqual(
+    optionsForAction(
+      { benefit_change_requests: { rows } },
+      base,
+      "benefit.review",
+      "admin",
+    ).benefit_change_requests,
+    [
+      { id: "one", label: "First Employee • Health Plan • pending" },
+      { id: "two", label: "Second Employee • Health Plan • pending" },
+    ],
+  );
+});
+
 test("time-off requests offer active leave types while retaining historical labels", () => {
   const { optionsForAction } = sourceModule("data", {
     "server-only": {},
@@ -560,7 +615,9 @@ for (const role of ["employee", "manager", "recruiter", "hr", "admin"]) {
           const key = url.pathname.split("/").at(-1);
           assert.ok(
             choiceSources.has(key) ||
-              (key === "employees" && choiceSources.has("managers")),
+              (key === "employees" && choiceSources.has("managers")) ||
+              (key === "recruiting_interviewer_choices" &&
+                choiceSources.has("recruiting_interviewers")),
             `${section} fetched unnecessary ${key} list`,
           );
         }

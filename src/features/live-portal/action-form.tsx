@@ -68,6 +68,12 @@ export function ActionForm({
       aria-busy={pending}
     >
       <input type="hidden" name="_action" value={spec.action} />
+      {spec.action === "benefit.review" && (
+        <p className="helper">
+          Only pending requests from other employees appear here. Check Change
+          requests for the full list.
+        </p>
+      )}
       {spec.fields.map((field) =>
         spec.action === "employee.create" && field.name === "creation_photo" ? (
           <EmployeeCreationPhotoField

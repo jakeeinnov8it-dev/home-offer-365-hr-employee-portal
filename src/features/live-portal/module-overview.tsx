@@ -133,10 +133,10 @@ export function ModuleOverview({
             <progress
               value={highlights.progress.done}
               max={highlights.progress.total}
-              aria-label="Your completed or waived onboarding tasks"
+              aria-label="Your completed or waived tasks"
             />
           ) : (
-            <p>No onboarding tasks have been assigned to you yet.</p>
+            <p>No tasks have been assigned to you yet.</p>
           )}
         </section>
       )}

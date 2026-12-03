@@ -28,12 +28,12 @@ export const modulePresentations: Record<string, ModulePresentation> = {
     hint: "Plan details come from your company. Submit a coverage request and HR will review it before your enrollment changes.",
   },
   onboarding: {
-    title: "A great start, one step at a time",
-    description: "Know what comes next, who owns it, and when it is due.",
+    title: "Tasks",
+    description: "View assigned tasks, due dates, and progress.",
     primary: "task.complete",
     primaryLabel: "Update a task",
     primaryTable: "employee_onboarding_tasks",
-    collection: "Onboarding checklist",
+    collection: "Tasks",
     hint: "Your progress includes completed and waived tasks. Tasks owned by your manager or HR are handled by the assigned role.",
   },
   documents: {

@@ -414,7 +414,7 @@ export const modules: Record<string, ModuleSpec> = {
     ],
   },
   onboarding: {
-    title: "Onboarding",
+    title: "Tasks",
     tables: [
       table(
         "employee_onboarding_tasks",

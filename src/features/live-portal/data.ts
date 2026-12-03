@@ -339,6 +339,15 @@ export function optionsForAction(
     result[key] = result[key].map((o) => {
       const row = datasets[key]?.rows.find((r) => r.id === o.id);
       const person = base.employees?.find((p) => p.id === row?.employee_id);
+      if (action === "benefit.review" && key === "benefit_change_requests") {
+        const plan = base.benefit_plans?.find(
+          (p) => p.id === row?.benefit_plan_id,
+        );
+        return {
+          id: o.id,
+          label: `${person?.label ?? "Employee unavailable"} • ${plan?.label ?? "Benefit plan unavailable"} • ${row?.status ?? "Unknown status"}`,
+        };
+      }
       return {
         id: o.id,
         label: person ? `${person.label} · ${o.label}` : o.label,

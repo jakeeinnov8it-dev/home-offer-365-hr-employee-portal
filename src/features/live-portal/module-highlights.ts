@@ -81,8 +81,8 @@ export async function loadModuleHighlights(
         count("employee_onboarding_tasks", true).eq("status", "waived"),
         count("employee_onboarding_tasks", true).eq("status", "pending"),
       ]);
-      add("Completed", completed, "Your completed onboarding tasks");
-      add("Pending", pending, "Your remaining onboarding tasks");
+      add("Completed", completed, "Your completed tasks");
+      add("Pending", pending, "Your remaining tasks");
       add("Waived", waived, "Your tasks waived by HR");
       if (
         ![completed, waived, pending].some(

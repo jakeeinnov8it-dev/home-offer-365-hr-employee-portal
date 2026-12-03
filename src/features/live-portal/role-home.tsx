@@ -163,8 +163,8 @@ export function RoleHome({
           ) : (
             <p className="empty-state">
               {data.error
-                ? "No tasks available to display. Check Onboarding for the current records."
-                : "You have no pending employee-owned onboarding tasks."}
+                ? "No tasks available to display. Check Tasks for the current records."
+                : "You have no pending tasks."}
             </p>
           )}
           <Link href="/portal/onboarding" className="text-button">

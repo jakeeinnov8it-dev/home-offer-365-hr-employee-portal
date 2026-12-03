@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { JobArtwork } from "./job-artwork";
 import { createClient } from "@/lib/supabase/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { signJobThumbnails } from "./job-thumbnails";
 import { CreateJobForm, JobLink } from "./public-job-forms";
 import {
   closePublicJob,
@@ -20,15 +20,7 @@ async function PublishedJobs({ organizationId }: { organizationId: string }) {
   const keys = data.flatMap((job) =>
     job.thumbnail_key ? [String(job.thumbnail_key)] : [],
   );
-  const thumbnails = new Map<string, string>();
-  if (keys.length && process.env.SUPABASE_SECRET_KEY) {
-    const signed = await createAdminClient()
-      .storage.from("recruiting-assets")
-      .createSignedUrls(keys, 900);
-    for (const entry of signed.data ?? [])
-      if (entry.path && entry.signedUrl)
-        thumbnails.set(entry.path, entry.signedUrl);
-  }
+  const thumbnails = await signJobThumbnails(keys);
   return (
     <section
       id="recruiting-job-board"
